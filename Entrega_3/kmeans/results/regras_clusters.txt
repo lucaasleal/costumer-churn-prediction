@@ -1,37 +1,43 @@
-|--- numero_chamados_total <= 1.50
-|   |--- mensalidade_rs <= 5067.71
-|   |   |--- tempo_cliente_meses <= 6.50
+|--- fibra_optica <= 0.50
+|   |--- numero_chamados_30_dias <= 1.50
+|   |   |--- numero_chamados_total <= 2.50
+|   |   |   |--- mensalidade_rs <= 86.79
+|   |   |   |   |--- class: 1
+|   |   |   |--- mensalidade_rs >  86.79
+|   |   |   |   |--- class: 0
+|   |   |--- numero_chamados_total >  2.50
 |   |   |   |--- numero_chamados_30_dias <= 0.50
-|   |   |   |   |--- class: 0
+|   |   |   |   |--- class: 1
 |   |   |   |--- numero_chamados_30_dias >  0.50
-|   |   |   |   |--- class: 1
-|   |   |--- tempo_cliente_meses >  6.50
-|   |   |   |--- tempo_cliente_meses <= 9.50
-|   |   |   |   |--- class: 0
-|   |   |   |--- tempo_cliente_meses >  9.50
-|   |   |   |   |--- class: 0
-|   |--- mensalidade_rs >  5067.71
-|   |   |--- class: 2
-|--- numero_chamados_total >  1.50
-|   |--- numero_chamados_30_dias <= 0.50
-|   |   |--- numero_chamados_total <= 3.50
+|   |   |   |   |--- class: 2
+|   |--- numero_chamados_30_dias >  1.50
+|   |   |--- mensalidade_rs <= 58.35
 |   |   |   |--- numero_chamados_total <= 2.50
-|   |   |   |   |--- class: 0
+|   |   |   |   |--- class: 1
 |   |   |   |--- numero_chamados_total >  2.50
+|   |   |   |   |--- class: 2
+|   |   |--- mensalidade_rs >  58.35
+|   |   |   |--- class: 2
+|--- fibra_optica >  0.50
+|   |--- numero_chamados_total <= 2.50
+|   |   |--- numero_chamados_30_dias <= 1.50
+|   |   |   |--- mensalidade_rs <= 77.24
+|   |   |   |   |--- class: 1
+|   |   |   |--- mensalidade_rs >  77.24
 |   |   |   |   |--- class: 0
-|   |   |--- numero_chamados_total >  3.50
-|   |   |   |--- tempo_cliente_meses <= 46.50
-|   |   |   |   |--- class: 1
-|   |   |   |--- tempo_cliente_meses >  46.50
+|   |   |--- numero_chamados_30_dias >  1.50
+|   |   |   |--- tempo_cliente_meses <= 62.00
+|   |   |   |   |--- class: 2
+|   |   |   |--- tempo_cliente_meses >  62.00
 |   |   |   |   |--- class: 0
-|   |--- numero_chamados_30_dias >  0.50
-|   |   |--- tempo_cliente_meses <= 30.50
-|   |   |   |--- tempo_cliente_meses <= 24.50
-|   |   |   |   |--- class: 1
-|   |   |   |--- tempo_cliente_meses >  24.50
-|   |   |   |   |--- class: 1
-|   |   |--- tempo_cliente_meses >  30.50
-|   |   |   |--- numero_chamados_total <= 2.50
+|   |--- numero_chamados_total >  2.50
+|   |   |--- numero_chamados_30_dias <= 0.50
+|   |   |   |--- numero_chamados_total <= 4.50
 |   |   |   |   |--- class: 0
-|   |   |   |--- numero_chamados_total >  2.50
-|   |   |   |   |--- class: 1
+|   |   |   |--- numero_chamados_total >  4.50
+|   |   |   |   |--- class: 2
+|   |   |--- numero_chamados_30_dias >  0.50
+|   |   |   |--- tempo_cliente_meses <= 29.50
+|   |   |   |   |--- class: 2
+|   |   |   |--- tempo_cliente_meses >  29.50
+|   |   |   |   |--- class: 2
