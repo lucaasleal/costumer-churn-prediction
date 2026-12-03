@@ -1,61 +1,45 @@
+from pathlib import Path
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
+
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
-from sklearn.impute import KNNImputer
 from sklearn.metrics import (
     silhouette_score,
     calinski_harabasz_score,
     davies_bouldin_score
 )
 from kneed import KneeLocator
-import os
 
-os.makedirs("Entrega_3/kmeans/results", exist_ok=True)
+# Localiza a base a partir da pasta do script, independentemente do terminal.
+SCRIPT_DIR = Path(__file__).resolve().parent
+BASE = next(
+    (p / "base_churn_comum_clustering.xlsx"
+     for parent in (SCRIPT_DIR, *SCRIPT_DIR.parents)
+     for p in (parent, parent / "Entrega_3")
+     if (p / "base_churn_comum_clustering.xlsx").is_file()),
+    None
+)
 
-def bic_score(X, labels):
-    X = np.asarray(X)
+RESULTS = BASE.parent / "kmeans" / "results"
+RESULTS.mkdir(parents=True, exist_ok=True)
+print(f"Base: {BASE}", flush=True)
+print(f"Resultados serão salvos em: {RESULTS}", flush=True)
 
-    n, d = X.shape
-    clusters = np.unique(labels)
-    k = len(clusters)
+# ==========================================================
+# 1. CARREGAMENTO DA BASE PRÉ-PROCESSADA
+# ==========================================================
 
-    n_parameters = k * d + k
-    log_likelihood = 0
+df = pd.read_excel(BASE)
 
-    for cluster in clusters:
+print(f"Shape da base comum: {df.shape}")
 
-        points = X[labels == cluster]
-        nc = len(points)
+# ==========================================================
+# 2. SELEÇÃO DOS ATRIBUTOS
+# ==========================================================
 
-        if nc <= 1:
-            return np.nan
-
-        centroid = points.mean(axis=0)
-
-        variance = np.sum(
-            (points - centroid) ** 2
-        ) / (nc - 1)
-
-        if variance <= 0:
-            return np.nan
-
-        log_likelihood += (
-            nc * np.log(nc / n)
-            - (nc * d / 2) * np.log(2 * np.pi * variance)
-            - (nc - 1) / 2
-        )
-
-    return log_likelihood - (n_parameters / 2) * np.log(n)
-
-df = pd.read_excel("Entrega_3/base_churn_5000_VF2_aluno_preprocessada.xlsx")
-
-#Retirada do id_cliente e de churn (não supervisionado), pois o objetivo é prever churn, e o id_cliente não é relevante para o modelo
-df = df.drop(['id_cliente', 'churn'], axis=1)
-
-# Definição das colunas numéricas e categóricas
 num_cols = [
     'tempo_cliente_meses',
     'mensalidade_rs',
@@ -64,53 +48,115 @@ num_cols = [
     'numero_chamados_30_dias'
 ]
 
-cat_cols = [
+nom_cols = [
     'tipo_contrato',
-    'forma_pagamento',
+    'forma_pagamento'
+]
+
+bin_cols = [
     'fibra_optica',
     'debito_automatico'
 ]
 
+cat_cols = nom_cols + bin_cols
+
 df_proc = df[num_cols + cat_cols].copy()
 
-# Verifica valores nulos antes do tratamento
-print("Valores nulos antes:")
+# Verificação da integridade da base comum
+print("\nValores nulos:")
 print(df_proc.isna().sum())
 
-# Padroniza variáveis numéricas
-scaler = StandardScaler()
-df_proc[num_cols] = scaler.fit_transform(df_proc[num_cols])
+if df_proc.isna().any().any():
+    raise ValueError("A base comum ainda possui valores nulos.")
 
-# Imputação das variáveis numéricas utilizando KNN
-imputer = KNNImputer(
-    n_neighbors=5,
-    weights='distance'
+# ==========================================================
+# 3. PADRONIZAÇÃO DAS VARIÁVEIS NUMÉRICAS
+# ==========================================================
+
+scaler = StandardScaler()
+
+df_proc[num_cols] = scaler.fit_transform(
+    df_proc[num_cols]
 )
 
-df_proc[num_cols] = imputer.fit_transform(df_proc[num_cols])
+# ==========================================================
+# 4. TRATAMENTO DAS VARIÁVEIS BINÁRIAS
+# ==========================================================
 
-# Imputação das variáveis categóricas pela moda
-for col in cat_cols:
-    df_proc[col] = df_proc[col].fillna(
-        df_proc[col].mode()[0]
-    ).astype(str)
+df_proc[bin_cols] = df_proc[bin_cols].astype(float)
 
-# One-Hot Encoding
+if not df_proc[bin_cols].isin([0, 1]).all().all():
+    raise ValueError("Variáveis binárias fora do domínio 0/1.")
+
+# ==========================================================
+# 5. ONE-HOT ENCODING DAS VARIÁVEIS NOMINAIS
+# ==========================================================
+
 df_proc = pd.get_dummies(
     df_proc,
-    columns=cat_cols,
+    columns=nom_cols,
     dtype=float
 )
 
-# Verifica valores nulos após tratamento
-print("Valores nulos depois:")
-print(df_proc.isna().sum())
+X = df_proc.copy()
 
-X = df_proc
+print(f"\nShape após transformação: {X.shape}")
+
+print("\nFeatures utilizadas:")
+print(X.columns.tolist())
 
 # K-Means
 resultados = []
 modelos = {}
+
+def bic_score(X, labels):
+
+    X = np.asarray(X)
+
+    n, d = X.shape
+
+    clusters = np.unique(labels)
+    k = len(clusters)
+
+    sse = 0
+    log_proporcoes = 0
+
+    for cluster in clusters:
+
+        pontos = X[labels == cluster]
+        nc = len(pontos)
+
+        centroide = pontos.mean(axis=0)
+
+        sse += np.sum(
+            (pontos - centroide) ** 2
+        )
+
+        log_proporcoes += nc * np.log(nc / n)
+
+    variancia = sse / (n * d)
+
+    if variancia <= 0:
+        return np.nan
+
+    log_likelihood = (
+        log_proporcoes
+        - (n * d / 2) *
+        (np.log(2 * np.pi * variancia) + 1)
+    )
+
+    # Coordenadas dos centroides
+    # Proporções dos clusters
+    # Variância compartilhada
+
+    n_parameters = k * d + (k - 1) + 1
+
+    bic = (
+        log_likelihood
+        - (n_parameters / 2) * np.log(n)
+    )
+
+    return bic
 
 for k in range(1, 16):
 
@@ -168,8 +214,9 @@ for ax, metrica in zip(axes.flat, metricas):
 fig.delaxes(axes[1, 2])
 
 plt.suptitle('K-Means - Avaliação da quantidade de clusters')
-plt.savefig("Entrega_3/kmeans/results/metricas_kmeans.png", dpi=300)
 plt.tight_layout()
+plt.savefig(RESULTS / "metricas_kmeans.png", dpi=300)
+plt.close(fig)
 
 
 
@@ -287,7 +334,8 @@ plt.title('Distâncias entre centróides')
 plt.xlabel('Cluster')
 plt.ylabel('Cluster')
 plt.tight_layout()
-plt.savefig("Entrega_3/kmeans/results/distancias_centroide.png", dpi=300)
+plt.savefig(RESULTS / "distancias_centroide.png", dpi=300)
+plt.close()
 
 
 # Dispersão Within-Between
@@ -358,7 +406,7 @@ plt.grid(alpha=0.2)
 plt.tight_layout()
 
 plt.savefig(
-    "Entrega_3/kmeans/results/clusters_pca.png",
+    RESULTS / "clusters_pca.png",
     dpi=300,
     bbox_inches='tight'
 )
@@ -392,7 +440,7 @@ plt.ylabel('Quantidade de clientes')
 plt.tight_layout()
 
 plt.savefig(
-    "Entrega_3/kmeans/results/distribuicao_clusters.png",
+    RESULTS / "distribuicao_clusters.png",
     dpi=300
 )
 
@@ -421,7 +469,7 @@ plt.ylabel('Clusters')
 plt.tight_layout()
 
 plt.savefig(
-    "Entrega_3/kmeans/results/heatmap_centroides.png",
+    RESULTS / "heatmap_centroides.png",
     dpi=300,
     bbox_inches='tight'
 )
@@ -432,9 +480,9 @@ plt.close()
 df_analise = df[num_cols + cat_cols].copy()
 
 # Retorna os valores numéricos para a escala original
-df_analise[num_cols] = scaler.inverse_transform(
-    X[num_cols]
-)
+df_analise = df[num_cols + cat_cols].copy()
+
+df_analise['cluster'] = labels
 
 # Recupera as categorias com imputação pela moda
 for col in cat_cols:
@@ -460,7 +508,7 @@ estatisticas = df_analise.groupby(
 print(estatisticas.round(2))
 
 perfil_numerico.to_csv(
-    "Entrega_3/kmeans/results/perfil_numerico.csv"
+    RESULTS / "perfil_numerico.csv"
 )
 
 fig, axes = plt.subplots(2, 3, figsize=(18, 10))
@@ -491,7 +539,7 @@ fig.suptitle(
 fig.tight_layout()
 
 fig.savefig(
-    "Entrega_3/kmeans/results/boxplots_numericos.png",
+    RESULTS / "boxplots_numericos.png",
     dpi=300,
     bbox_inches='tight'
 )
@@ -533,7 +581,7 @@ fig.suptitle(
 fig.tight_layout()
 
 fig.savefig(
-    "Entrega_3/kmeans/results/distribuicao_categoricas.png",
+    RESULTS / "distribuicao_categoricas.png",
     dpi=300,
     bbox_inches='tight'
 )
@@ -554,9 +602,11 @@ from sklearn.metrics import accuracy_score
 # para produzir regras mais interpretáveis
 X_tree = pd.get_dummies(
     df_analise[num_cols + cat_cols],
-    columns=cat_cols,
+    columns=nom_cols,
     dtype=float
 )
+
+X_tree[bin_cols] = X_tree[bin_cols].astype(float)
 
 y_tree = labels
 
@@ -591,7 +641,7 @@ regras = export_text(
 print(regras)
 
 with open(
-    "Entrega_3/kmeans/results/regras_clusters.txt",
+    RESULTS / "regras_clusters.txt",
     "w",
     encoding="utf-8"
 ) as arquivo:
@@ -615,7 +665,7 @@ plt.title('Árvore de decisão - Explicação dos clusters')
 plt.tight_layout()
 
 plt.savefig(
-    "Entrega_3/kmeans/results/arvore_clusters.png",
+    RESULTS / "arvore_clusters.png",
     dpi=300,
     bbox_inches='tight'
 )
@@ -644,7 +694,7 @@ plt.ylabel('Feature')
 plt.tight_layout()
 
 plt.savefig(
-    "Entrega_3/kmeans/results/importancia_features.png",
+    RESULTS / "importancia_features.png",
     dpi=300,
     bbox_inches='tight'
 )
@@ -687,7 +737,7 @@ plt.grid(alpha=0.2)
 plt.tight_layout()
 
 plt.savefig(
-    "Entrega_3/kmeans/results/clusters_tsne.png",
+    RESULTS / "clusters_tsne.png",
     dpi=300,
     bbox_inches='tight'
 )
@@ -726,10 +776,9 @@ plt.grid(alpha=0.2)
 plt.tight_layout()
 
 plt.savefig(
-    "Entrega_3/kmeans/results/clusters_umap.png",
+    RESULTS / "clusters_umap.png",
     dpi=300,
     bbox_inches='tight'
 )
 
-plt.show()
 plt.close()
