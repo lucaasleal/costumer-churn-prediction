@@ -1,0 +1,3 @@
+,Clientes,Percentual_%,tempo_cliente_meses,mensalidade_rs,atrasos_6m,numero_chamados_total,tipo_contrato,forma_pagamento,fibra_optica,debito_automatico
+Cluster 0,2170,43.61,24.44,65.49,1.04,1.3,Mensal,Boleto,Não,Não
+Cluster 1,2806,56.39,25.05,97.27,1.05,2.02,Mensal,Boleto,Sim,Não
