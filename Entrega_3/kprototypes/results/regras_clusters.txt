@@ -1,0 +1,36 @@
+Fidelidade (acuracia teste 20%): 99.60%
+
+|--- fibra_optica_Não <= 0.50
+|   |--- mensalidade_rs <= 76.86
+|   |   |--- numero_chamados_total <= 1.50
+|   |   |   |--- class: 0
+|   |   |--- numero_chamados_total >  1.50
+|   |   |   |--- mensalidade_rs <= 72.34
+|   |   |   |   |--- class: 0
+|   |   |   |--- mensalidade_rs >  72.34
+|   |   |   |   |--- class: 1
+|   |--- mensalidade_rs >  76.86
+|   |   |--- mensalidade_rs <= 78.88
+|   |   |   |--- numero_chamados_total <= 0.50
+|   |   |   |   |--- class: 0
+|   |   |   |--- numero_chamados_total >  0.50
+|   |   |   |   |--- class: 1
+|   |   |--- mensalidade_rs >  78.88
+|   |   |   |--- class: 1
+|--- fibra_optica_Não >  0.50
+|   |--- mensalidade_rs <= 87.43
+|   |   |--- numero_chamados_total <= 7.50
+|   |   |   |--- numero_chamados_total <= 4.50
+|   |   |   |   |--- class: 0
+|   |   |   |--- numero_chamados_total >  4.50
+|   |   |   |   |--- class: 0
+|   |   |--- numero_chamados_total >  7.50
+|   |   |   |--- class: 1
+|   |--- mensalidade_rs >  87.43
+|   |   |--- numero_chamados_total <= 2.50
+|   |   |   |--- tempo_cliente_meses <= 37.50
+|   |   |   |   |--- class: 0
+|   |   |   |--- tempo_cliente_meses >  37.50
+|   |   |   |   |--- class: 1
+|   |   |--- numero_chamados_total >  2.50
+|   |   |   |--- class: 1

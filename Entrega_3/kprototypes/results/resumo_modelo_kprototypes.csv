@@ -1,0 +1,2 @@
+Algoritmo,K_Final,Init,Gamma,Cost_Final,Silhouette_Gower,Calinski_Harabasz,Davies_Bouldin,BIC,Fidelidade_Arvore_%
+K-Prototypes,2,Cao,1.5002,26781.92,0.3272,1095.87,2.0354,-107023.49,99.6
